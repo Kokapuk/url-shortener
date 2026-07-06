@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import type { AnonymousLink, Link } from '../types/index.js';
+import LinkForm from './LinkForm.vue';
+
+const { $api } = useNuxtApp();
+
+const isPending = ref(false);
+const error = ref<string | null>(null);
+
+const handleSubmit = async (link: AnonymousLink) => {
+  isPending.value = true;
+  error.value = null;
+
+  try {
+    const data = await $api<Link>('/links', { method: 'POST', body: link });
+    await navigateTo(`/links/${data.id}`);
+  } catch (err) {
+    error.value = getErrorMessage(err);
+    console.error(err);
+  } finally {
+    isPending.value = false;
+  }
+};
+</script>
+
+<template>
+  <UModal title="Create link" class="w-md">
+    <template #body>
+      <LinkForm @submit="handleSubmit">
+        <template #submit>
+          <ErrorLabel v-if="error" :error="error" />
+          <UButton type="submit" :loading="isPending">Create</UButton>
+        </template>
+      </LinkForm>
+    </template>
+  </UModal>
+</template>

@@ -1,0 +1,27 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String  @id @default(uuid())
+  username         String  @unique
+  passwordHash     String
+  refreshTokenHash String?
+  links            Link[]
+}
+
+model Link {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  url       String
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
