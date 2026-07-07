@@ -52,7 +52,9 @@ export class OptionalAuthGuard implements CanActivate {
       });
 
       request['payload'] = payload;
-    } catch {}
+    } catch {
+      /* empty */
+    }
 
     return true;
   }

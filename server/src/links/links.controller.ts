@@ -18,6 +18,7 @@ import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guards';
 import type { JwtPayload } from '../auth/auth.types';
 import { CreateLinkDto, GetLinksParamsDto, UpdateLinkDto } from './links.dtos';
 import { LinksService } from './links.service';
+import { AnonymousLink } from './links.types';
 
 @Controller('links')
 export class LinksController {
@@ -28,18 +29,18 @@ export class LinksController {
   @HttpCode(HttpStatus.OK)
   @Post('/')
   async create(
-    @Body() { slug, url, isActive }: CreateLinkDto,
+    @Body() createLinkDto: CreateLinkDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    const existing = await this.linksService.findUnique({ slug });
+    const existing = await this.linksService.findUnique({
+      slug: createLinkDto.slug,
+    });
     if (existing) {
       throw new ConflictException('Slug is already taken');
     }
 
     return this.linksService.create({
-      slug: slug,
-      url,
-      isActive,
+      ...createLinkDto,
       owner: { connect: { id: user.sub } },
     });
   }
@@ -67,28 +68,35 @@ export class LinksController {
   async getBySlug(
     @CurrentUser() user: JwtPayload | undefined,
     @Param('slug') slug: string,
-  ) {
-    const link = await this.linksService.findUnique({
-      slug,
-    });
-
+  ): Promise<AnonymousLink> {
+    const link = await this.linksService.findUnique({ slug });
     if (!link) {
       throw new NotFoundException();
     }
 
     const wasRequestedByOwner = user?.sub === link.ownerId;
-
     if (wasRequestedByOwner) {
       return link;
     }
 
-    if (!link.isActive) {
+    if (
+      !link.isActive ||
+      (link.expiresAt && link.expiresAt.getTime() < Date.now())
+    ) {
       throw new NotFoundException();
     }
 
-    const { id, ownerId, createdAt, ...anonymousLink } = link;
+    if (link.visitsLimit !== null) {
+      const { count } = await this.linksService.updateMany({
+        where: { id: link.id, visitsLimit: { gt: 0 } },
+        data: { visitsLimit: { decrement: 1 } },
+      });
+      if (count === 0) {
+        throw new NotFoundException();
+      }
+    }
 
-    return anonymousLink;
+    return { slug: link.slug, url: link.url };
   }
 
   @ApiBearerAuth('access-token')
@@ -96,7 +104,7 @@ export class LinksController {
   @Patch('/:id')
   update(
     @Param('id') id: string,
-    @Body() { slug, url, isActive }: UpdateLinkDto,
+    @Body() updateLinkDto: UpdateLinkDto,
     @CurrentUser() user: JwtPayload,
   ) {
     return this.linksService.update({
@@ -104,11 +112,7 @@ export class LinksController {
         id,
         ownerId: user.sub,
       },
-      data: {
-        slug,
-        url,
-        isActive,
-      },
+      data: updateLinkDto,
     });
   }
 }

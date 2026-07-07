@@ -17,11 +17,13 @@ model User {
 }
 
 model Link {
-  id        String   @id @default(uuid())
-  slug      String   @unique
-  url       String
-  ownerId   String
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  url         String
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  isActive    Boolean   @default(true)
+  expiresAt   DateTime?
+  visitsLimit Int?
+  createdAt   DateTime  @default(now())
 }

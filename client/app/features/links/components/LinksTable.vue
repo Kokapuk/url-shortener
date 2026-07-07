@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui';
 import type { Link } from '../types';
+import { getLinkStatus } from '../utils';
+import Status from './Status.vue';
 
 const NuxtLink = resolveComponent('NuxtLink');
 const UButton = resolveComponent('UButton');
-const UBadge = resolveComponent('UBadge');
 
 const { data: links } = await useApi<Link[]>('/links', { query: { limit: 15, skip: 0 } });
 const toast = useToast();
@@ -25,27 +26,31 @@ const columns: TableColumn<Link>[] = [
         () => row.getValue('url'),
       ),
   },
-
   {
     accessorKey: 'createdAt',
     header: 'Created at',
     meta: { class: { td: 'w-0' } },
-    cell: ({ row }) => {
-      return new Date(row.getValue('createdAt')).toLocaleString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
-    },
+    cell: ({ row }) => formatDate(new Date(row.getValue('createdAt'))),
+  },
+  {
+    accessorKey: 'expiresAt',
+    header: 'Expires at',
+    meta: { class: { td: 'w-0' } },
+    cell: ({ row }) =>
+      row.getValue('expiresAt') ? formatDate(new Date(row.getValue('expiresAt'))) : null,
+  },
+  {
+    accessorKey: 'visitsLimit',
+    header: 'Visits limit',
+    meta: { class: { td: 'w-0' } },
+    cell: ({ row }) => row.getValue('visitsLimit'),
   },
   {
     accessorKey: 'isActive',
     header: 'Status',
     meta: { class: { td: 'w-0' } },
     cell: ({ row }) =>
-      h(UBadge, { color: row.getValue('isActive') ? 'success' : 'error', variant: 'subtle' }, () =>
+      h(Status, { status: getLinkStatus(row.original) }, () =>
         row.getValue('isActive') ? 'Active' : 'Inactive',
       ),
   },
@@ -77,5 +82,11 @@ const columns: TableColumn<Link>[] = [
 </script>
 
 <template>
-  <UTable sticky virtualize :data="links" :columns="columns" :ui="{ base: 'table-fixed' }" />
+  <UTable
+    sticky
+    virtualize
+    :data="links"
+    :columns="columns"
+    :ui="{ td: 'truncate', th: 'whitespace-nowrap' }"
+  />
 </template>

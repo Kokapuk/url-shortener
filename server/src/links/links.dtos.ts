@@ -2,8 +2,10 @@ import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsDateString,
+  IsInt,
   IsNotIn,
-  IsNumber,
+  IsOptional,
   IsString,
   IsUrl,
   Matches,
@@ -36,18 +38,29 @@ export class CreateLinkDto {
   @ApiProperty()
   @IsBoolean()
   isActive: boolean;
+
+  @ApiProperty()
+  @IsDateString()
+  @IsOptional()
+  expiresAt?: string;
+
+  @ApiProperty()
+  @Min(0)
+  @IsInt()
+  @IsOptional()
+  visitsLimit?: number;
 }
 
 export class UpdateLinkDto extends PartialType(CreateLinkDto) {}
 
 export class GetLinksParamsDto {
   @Min(1)
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   limit: number;
 
   @Min(0)
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   skip: number;
 }

@@ -2,8 +2,16 @@ export interface Link {
   id: string;
   slug: string;
   url: string;
-  createdAt: string;
   isActive: boolean;
+  expiresAt?: string;
+  visitsLimit?: number;
+  createdAt: string;
 }
 
-export type AnonymousLink = Omit<Link, 'id' | 'createdAt'>;
+export type AnonymousLink = Pick<Link, 'slug' | 'url'>;
+
+export type CreateLinkDto = Omit<Link, 'id' | 'createdAt' | 'expiresAt' | 'visitsLimit'> & {
+  expiresAt: Date | null;
+  visitsLimit: number | null;
+};
+export type UpdateLinkDto = CreateLinkDto;

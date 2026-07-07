@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LinkForm from '~/features/links/components/LinkForm.vue';
-import type { AnonymousLink, Link } from '~/features/links/types';
+import type { Link, UpdateLinkDto } from '~/features/links/types';
 
 const route = useRoute();
 const slug = route.params.slug as string;
@@ -19,12 +19,18 @@ const isPending = ref(false);
 const error = ref<string | null>(null);
 const toast = useToast();
 
-const handleSubmit = async (updatedLink: AnonymousLink) => {
+const handleSubmit = async (updatedLink: UpdateLinkDto) => {
   isPending.value = true;
   error.value = null;
 
   try {
-    await $api(`/links/${link.value?.id}`, { method: 'PATCH', body: updatedLink });
+    await $api(`/links/${link.value?.id}`, {
+      method: 'PATCH',
+      body: {
+        ...updatedLink,
+        expiresAt: updatedLink.expiresAt ? updatedLink.expiresAt.toISOString() : null,
+      },
+    });
     toast.add({ title: 'Updated', icon: 'i-lucide-circle-check' });
   } catch (err) {
     error.value = getErrorMessage(err);
@@ -36,9 +42,15 @@ const handleSubmit = async (updatedLink: AnonymousLink) => {
 </script>
 
 <template>
-  <UCard title="Edit link" variant="subtle" class="max-w-sm w-full mx-auto">
+  <UCard title="Edit link" variant="subtle" class="max-w-md w-full mx-auto">
     <LinkForm
-      :default-link="{ slug: link?.slug, url: link?.url, isActive: link?.isActive }"
+      :default-link="{
+        slug: link?.slug,
+        url: link?.url,
+        isActive: link?.isActive,
+        expiresAt: link?.expiresAt ? new Date(link.expiresAt) : undefined,
+        visitsLimit: link?.visitsLimit,
+      }"
       @submit="handleSubmit"
     >
       <template #submit>

@@ -19,14 +19,7 @@ export class LinksService {
     where?: Prisma.LinkWhereInput;
     orderBy?: Prisma.LinkOrderByWithRelationInput;
   }): Promise<Link[]> {
-    const { skip, take, cursor, where, orderBy } = params;
-    return this.prisma.link.findMany({
-      skip,
-      take,
-      cursor,
-      where,
-      orderBy,
-    });
+    return this.prisma.link.findMany(params);
   }
 
   async create(data: Prisma.LinkCreateInput): Promise<Link> {
@@ -37,8 +30,14 @@ export class LinksService {
     where: Prisma.LinkWhereUniqueInput;
     data: Prisma.LinkUpdateInput;
   }): Promise<Link> {
-    const { where, data } = params;
-    return this.prisma.link.update({ data, where });
+    return this.prisma.link.update(params);
+  }
+
+  async updateMany(params: {
+    where: Prisma.LinkWhereUniqueInput;
+    data: Prisma.LinkUpdateInput;
+  }): Promise<Prisma.BatchPayload> {
+    return this.prisma.link.updateMany(params);
   }
 
   async delete(where: Prisma.LinkWhereUniqueInput): Promise<Link> {

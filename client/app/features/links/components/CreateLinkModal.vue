@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AnonymousLink, Link } from '../types/index.js';
+import type { CreateLinkDto, Link } from '../types/index.js';
 import LinkForm from './LinkForm.vue';
 
 const { $api } = useNuxtApp();
@@ -7,12 +7,15 @@ const { $api } = useNuxtApp();
 const isPending = ref(false);
 const error = ref<string | null>(null);
 
-const handleSubmit = async (link: AnonymousLink) => {
+const handleSubmit = async (link: CreateLinkDto) => {
   isPending.value = true;
   error.value = null;
 
   try {
-    const data = await $api<Link>('/links', { method: 'POST', body: link });
+    const data = await $api<Link>('/links', {
+      method: 'POST',
+      body: { ...link, expiresAt: link.expiresAt?.toISOString() },
+    });
     await navigateTo(`/links/${data.id}`);
   } catch (err) {
     error.value = getErrorMessage(err);
