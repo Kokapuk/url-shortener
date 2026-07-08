@@ -13,7 +13,8 @@ model User {
   username         String  @unique
   passwordHash     String
   refreshTokenHash String?
-  links            Link[]
+
+  links Link[]
 }
 
 model Link {
@@ -21,9 +22,27 @@ model Link {
   slug        String    @unique
   url         String
   ownerId     String
-  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   isActive    Boolean   @default(true)
   expiresAt   DateTime?
   visitsLimit Int?
   createdAt   DateTime  @default(now())
+
+  owner  User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  visits Visit[]
+
+  @@index([ownerId, createdAt])
+}
+
+model Visit {
+  id        String   @id @default(uuid())
+  linkId    String
+  ipAddress String?
+  userAgent String?
+  referrer  String?
+  language  String?
+  visitedAt DateTime @default(now())
+
+  link Link @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([linkId, visitedAt])
 }

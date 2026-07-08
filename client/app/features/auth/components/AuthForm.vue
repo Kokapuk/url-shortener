@@ -68,6 +68,7 @@ const handleSubmit = async () => {
       <UInput
         v-model.trim="credentials.username"
         required
+        autofocus
         type="text"
         name="username"
         class="w-full"

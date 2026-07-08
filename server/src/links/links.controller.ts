@@ -10,19 +10,25 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { CurrentUser } from '../auth/auth.decorators';
 import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guards';
 import type { JwtPayload } from '../auth/auth.types';
 import { CreateLinkDto, GetLinksParamsDto, UpdateLinkDto } from './links.dtos';
 import { LinksService } from './links.service';
-import { AnonymousLink } from './links.types';
+import { AnonymousLink, LinkVisitedEvent } from './links.types';
 
 @Controller('links')
 export class LinksController {
-  constructor(private readonly linksService: LinksService) {}
+  constructor(
+    private readonly linksService: LinksService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
@@ -68,6 +74,7 @@ export class LinksController {
   async getBySlug(
     @CurrentUser() user: JwtPayload | undefined,
     @Param('slug') slug: string,
+    @Req() req: Request,
   ): Promise<AnonymousLink> {
     const link = await this.linksService.findUnique({ slug });
     if (!link) {
@@ -96,6 +103,8 @@ export class LinksController {
       }
     }
 
+    this.emitLinkVisitedEvent(link.id, req);
+
     return { slug: link.slug, url: link.url };
   }
 
@@ -114,5 +123,17 @@ export class LinksController {
       },
       data: updateLinkDto,
     });
+  }
+
+  private emitLinkVisitedEvent(linkId: string, req: Request) {
+    const event: LinkVisitedEvent = {
+      linkId,
+      ipAddress: req.ip?.toString(),
+      userAgent: req.get('user-agent'),
+      referrer: req.get('referer'),
+      language: req.get('accept-language'),
+    };
+
+    this.eventEmitter.emit('link.visited', event);
   }
 }
