@@ -19,6 +19,8 @@ import type { Request } from 'express';
 import { CurrentUser } from '../auth/auth.decorators';
 import { AuthGuard, OptionalAuthGuard } from '../auth/auth.guards';
 import type { JwtPayload } from '../auth/auth.types';
+import { Link } from '../prisma/generated/client';
+import { PaginatableResponse } from '../types/response';
 import { CreateLinkDto, GetLinksParamsDto, UpdateLinkDto } from './links.dtos';
 import { LinksService } from './links.service';
 import { AnonymousLink, LinkVisitedEvent } from './links.types';
@@ -56,16 +58,18 @@ export class LinksController {
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
   @Get('/')
-  get(
+  async get(
     @CurrentUser() user: JwtPayload,
     @Query() { limit, skip }: GetLinksParamsDto,
-  ) {
-    return this.linksService.findMany({
+  ): Promise<PaginatableResponse<Link>> {
+    const [data, total] = await this.linksService.findManyWithTotal({
       take: limit,
       skip,
       where: { ownerId: user.sub },
       orderBy: { createdAt: 'desc' },
     });
+
+    return { data, total };
   }
 
   @ApiBearerAuth('access-token')

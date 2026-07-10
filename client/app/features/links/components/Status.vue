@@ -20,5 +20,5 @@ const display = computed<{ label: string; color: string }>(() => {
 </script>
 
 <template>
-  <UBadge :color="display.color as any">{{ display.label }}</UBadge>
+  <UBadge :color="display.color as any" variant="subtle">{{ display.label }}</UBadge>
 </template>

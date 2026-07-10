@@ -24,6 +24,23 @@ export class VisitsService {
     return this.prisma.visit.findMany(params);
   }
 
+  findManyWithTotal(params: {
+    skip?: number;
+    take?: number;
+    where?: Prisma.VisitWhereInput;
+    orderBy?: Prisma.VisitOrderByWithRelationInput;
+  }): Promise<[Visit[], number]> {
+    const { where, ...findManyParams } = params;
+
+    return this.prisma.$transaction([
+      this.prisma.visit.findMany({
+        ...findManyParams,
+        where,
+      }),
+      this.prisma.visit.count({ where }),
+    ]);
+  }
+
   create(data: Prisma.VisitCreateInput): Promise<Visit> {
     return this.prisma.visit.create({ data });
   }

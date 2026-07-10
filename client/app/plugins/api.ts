@@ -41,15 +41,11 @@ export default defineNuxtPlugin((nuxtApp) => {
   const api = async <T>(
     request: NitroFetchRequest,
     options?: NitroFetchOptions<NitroFetchRequest>,
-  ): Promise<T> => {
+  ) => {
     try {
       return await rawApi<T>(request, options);
     } catch (error) {
-      if (!(error instanceof FetchError) || error.status !== 401) {
-        throw error;
-      }
-
-      if (options?._isRetry) {
+      if (!(error instanceof FetchError) || error.status !== 401 || options?._isRetry) {
         throw error;
       }
 
@@ -60,6 +56,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       const headers = new Headers(options?.headers);
       headers.set('Authorization', `Bearer ${newAccessToken}`);
+
+      console.log(accessToken, newAccessToken);
 
       return await rawApi<T>(request, {
         ...options,

@@ -7,7 +7,8 @@ import Status from './Status.vue';
 const NuxtLink = resolveComponent('NuxtLink');
 const UButton = resolveComponent('UButton');
 
-const { data: links } = await useApi<Link[]>('/links', { query: { limit: 15, skip: 0 } });
+const { links, loading } = defineProps<{ links: Link[]; loading?: boolean }>();
+
 const toast = useToast();
 
 const columns: TableColumn<Link>[] = [
@@ -55,13 +56,13 @@ const columns: TableColumn<Link>[] = [
       ),
   },
   {
-    id: 'edit',
+    id: 'settings',
     meta: { class: { td: 'w-0' } },
     cell: ({ row }) =>
       h(
         NuxtLink,
         { to: `/links/${row.getValue('slug')}` },
-        { default: () => h(UButton, { variant: 'ghost', icon: 'i-lucide-edit' }) },
+        { default: () => h(UButton, { variant: 'ghost', icon: 'i-lucide-settings' }) },
       ),
   },
   {
@@ -84,9 +85,9 @@ const columns: TableColumn<Link>[] = [
 <template>
   <UTable
     sticky
-    virtualize
     :data="links"
     :columns="columns"
     :ui="{ td: 'truncate', th: 'whitespace-nowrap' }"
+    :loading="loading"
   />
 </template>

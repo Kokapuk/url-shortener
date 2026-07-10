@@ -2,6 +2,8 @@
 import type { CreateLinkDto, Link } from '../types/index.js';
 import LinkForm from './LinkForm.vue';
 
+const emit = defineEmits<{ close: [true | undefined] }>();
+
 const { $api } = useNuxtApp();
 
 const isPending = ref(false);
@@ -12,11 +14,11 @@ const handleSubmit = async (link: CreateLinkDto) => {
   error.value = null;
 
   try {
-    const data = await $api<Link>('/links', {
+    await $api<Link>('/links', {
       method: 'POST',
       body: { ...link, expiresAt: link.expiresAt?.toISOString() },
     });
-    await navigateTo(`/links/${data.id}`);
+    emit('close', true);
   } catch (err) {
     error.value = getErrorMessage(err);
     console.error(err);

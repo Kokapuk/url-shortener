@@ -15,3 +15,13 @@ export type CreateLinkDto = Omit<Link, 'id' | 'createdAt' | 'expiresAt' | 'visit
   visitsLimit: number | null;
 };
 export type UpdateLinkDto = CreateLinkDto;
+
+export interface Visit {
+  id: string;
+  linkId: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  referrer: string | null;
+  language: string | null;
+  visitedAt: string;
+}

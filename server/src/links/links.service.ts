@@ -22,6 +22,23 @@ export class LinksService {
     return this.prisma.link.findMany(params);
   }
 
+  findManyWithTotal(params: {
+    skip?: number;
+    take?: number;
+    where?: Prisma.LinkWhereInput;
+    orderBy?: Prisma.LinkOrderByWithRelationInput;
+  }): Promise<[Link[], number]> {
+    const { where, ...findManyParams } = params;
+
+    return this.prisma.$transaction([
+      this.prisma.link.findMany({
+        ...findManyParams,
+        where,
+      }),
+      this.prisma.link.count({ where }),
+    ]);
+  }
+
   create(data: Prisma.LinkCreateInput): Promise<Link> {
     return this.prisma.link.create({ data });
   }
