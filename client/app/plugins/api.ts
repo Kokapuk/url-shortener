@@ -54,10 +54,12 @@ export default defineNuxtPlugin((nuxtApp) => {
       });
       const newAccessToken = await refreshPromise;
 
+      if (!newAccessToken) {
+        throw error;
+      }
+
       const headers = new Headers(options?.headers);
       headers.set('Authorization', `Bearer ${newAccessToken}`);
-
-      console.log(accessToken, newAccessToken);
 
       return await rawApi<T>(request, {
         ...options,

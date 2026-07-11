@@ -13,7 +13,7 @@ import { extractTokenFromHeader } from './auth.utils';
 export class AuthGuard implements CanActivate {
   constructor(private readonly jwtService: JwtService) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<Request>();
     const token = extractTokenFromHeader(request);
 
@@ -38,7 +38,7 @@ export class AuthGuard implements CanActivate {
 export class OptionalAuthGuard implements CanActivate {
   constructor(private readonly jwtService: JwtService) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<Request>();
     const token = extractTokenFromHeader(request);
 

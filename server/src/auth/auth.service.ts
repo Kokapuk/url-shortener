@@ -7,7 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'node:crypto';
-import { UsersService } from '../users/users.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { RefreshDto, SignInDto, SignUpDto } from './auth.dtos';
 import { JwtPayload } from './auth.types';
 
@@ -16,18 +16,20 @@ const SALT_ROUNDS = 12;
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
-    private jwtService: JwtService,
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
   ) {}
 
   async signUp({ username, password }: SignUpDto) {
-    const existing = await this.usersService.findUnique({ username });
+    const existing = await this.prisma.user.findUnique({ where: { username } });
     if (existing) {
       throw new ConflictException('Username is already taken');
     }
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-    const user = await this.usersService.create({ username, passwordHash });
+    const user = await this.prisma.user.create({
+      data: { username, passwordHash },
+    });
 
     const payload: JwtPayload = { sub: user.id };
     const { accessToken, refreshToken } = await this.generateTokens(payload);
@@ -41,7 +43,7 @@ export class AuthService {
   }
 
   async signIn({ username, password }: SignInDto) {
-    const user = await this.usersService.findUnique({ username });
+    const user = await this.prisma.user.findUnique({ where: { username } });
     if (!user) {
       throw new UnauthorizedException();
     }
@@ -69,7 +71,9 @@ export class AuthService {
         { secret: process.env.JWT_REFRESH_SECRET },
       );
 
-      const user = await this.usersService.findUnique({ id: payload.sub });
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+      });
       if (!user || !user.refreshTokenHash) {
         throw new UnauthorizedException();
       }
@@ -97,7 +101,10 @@ export class AuthService {
   }
 
   async getSelf(userId: string) {
-    const user = await this.usersService.findUnique({ id: userId });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { telegramAccount: true },
+    });
 
     if (!user) {
       throw new InternalServerErrorException();
@@ -136,7 +143,7 @@ export class AuthService {
       ? await bcrypt.hash(this.compressToken(refreshToken), SALT_ROUNDS)
       : null;
 
-    await this.usersService.update({
+    await this.prisma.user.update({
       where: { id: userId },
       data: { refreshTokenHash },
     });

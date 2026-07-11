@@ -3,9 +3,9 @@ import { ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/auth.decorators';
 import { AuthGuard } from '../auth/auth.guards';
 import type { JwtPayload } from '../auth/auth.types';
-import { GetLinksParamsDto } from '../links/links.dtos';
 import { Visit } from '../prisma/generated/client';
 import { PaginatableResponse } from '../types/response';
+import { GetVisitsParamsDto } from './visits.dtos';
 import { VisitsService } from './visits.service';
 
 @Controller('links/:slug/visits')
@@ -17,18 +17,11 @@ export class VisitsController {
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
   @Get('/')
-  async get(
-    @CurrentUser() user: JwtPayload,
+  get(
     @Param('slug') slug: string,
-    @Query() { limit, skip }: GetLinksParamsDto,
+    @CurrentUser() user: JwtPayload,
+    @Query() params: GetVisitsParamsDto,
   ): Promise<PaginatableResponse<Visit>> {
-    const [data, total] = await this.visitsService.findManyWithTotal({
-      take: limit,
-      skip,
-      where: { link: { slug, ownerId: user.sub } },
-      orderBy: { visitedAt: 'desc' },
-    });
-
-    return { data, total };
+    return this.visitsService.findManyByLinkSlug(slug, user.sub, params);
   }
 }

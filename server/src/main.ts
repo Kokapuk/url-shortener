@@ -22,14 +22,26 @@ const setupSwagger = (app: INestApplication) => {
   });
 };
 
+const applyBigintJsonSerializationPatch = () => {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+  (BigInt.prototype as any).toJSON = function () {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+    return this.toString();
+  };
+};
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
   setupSwagger(app);
+  applyBigintJsonSerializationPatch();
 
   app.set('trust proxy', true);
   app.enableCors();
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.useGlobalFilters(new PrismaExceptionFilter());
+
+  app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 3000);
 }

@@ -19,19 +19,19 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @HttpCode(HttpStatus.OK)
-  @Post('sign-up')
+  @Post('/sign-up')
   signUp(@Body() signUpDto: SignUpDto) {
     return this.authService.signUp(signUpDto);
   }
 
   @HttpCode(HttpStatus.OK)
-  @Post('sign-in')
+  @Post('/sign-in')
   signIn(@Body() signInDto: SignInDto) {
     return this.authService.signIn(signInDto);
   }
 
   @HttpCode(HttpStatus.OK)
-  @Post('refresh')
+  @Post('/refresh')
   refresh(@Body() refreshDto: RefreshDto) {
     return this.authService.refresh(refreshDto);
   }
@@ -39,14 +39,14 @@ export class AuthController {
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
-  @Post('sign-out')
+  @Post('/sign-out')
   signOut(@CurrentUser() user: JwtPayload) {
     return this.authService.signOut(user.sub);
   }
 
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
-  @Get('self')
+  @Get('/self')
   getSelf(@CurrentUser() user: JwtPayload) {
     return this.authService.getSelf(user.sub);
   }

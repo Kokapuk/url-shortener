@@ -14,7 +14,18 @@ model User {
   passwordHash     String
   refreshTokenHash String?
 
-  links Link[]
+  links           Link[]
+  telegramAccount TelegramAccount?
+}
+
+model TelegramAccount {
+  id          String   @id @default(uuid())
+  ownerId     String   @unique
+  userId      BigInt   @unique
+  username    String   @unique
+  connectedAt DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }
 
 model Link {

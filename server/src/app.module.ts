@@ -5,6 +5,8 @@ import { AuthModule } from './auth/auth.module';
 import { LinksModule } from './links/links.module';
 import { LoggerMiddleware } from './utils/logger.middleware';
 import { VisitsModule } from './visits/visits.module';
+import { TelegramModule } from './telegram/telegram.module';
+import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [
@@ -13,6 +15,8 @@ import { VisitsModule } from './visits/visits.module';
     AuthModule,
     LinksModule,
     VisitsModule,
+    TelegramModule,
+    RedisModule,
   ],
   controllers: [],
   providers: [],

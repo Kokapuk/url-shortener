@@ -1,63 +1,102 @@
-import { Injectable } from '@nestjs/common';
-import { Link, Prisma } from '../prisma/generated/client';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Link } from '../prisma/generated/client';
+import { LinkWhereInput } from '../prisma/generated/models';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaginatableResponse } from '../types/response';
+import { CreateLinkDto, GetLinksParamsDto, UpdateLinkDto } from './links.dtos';
+import { LinkVisitedEvent } from './links.types';
 
 @Injectable()
 export class LinksService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
-  findUnique(
-    linkWhereUniqueInput: Prisma.LinkWhereUniqueInput,
-  ): Promise<Link | null> {
-    return this.prisma.link.findUnique({ where: linkWhereUniqueInput });
+  async create(userId: string, createLinkDto: CreateLinkDto) {
+    const existing = await this.prisma.link.findUnique({
+      where: { slug: createLinkDto.slug },
+    });
+    if (existing) {
+      throw new ConflictException('Slug is already taken');
+    }
+
+    return this.prisma.link.create({
+      data: {
+        ...createLinkDto,
+        owner: { connect: { id: userId } },
+      },
+    });
   }
 
-  findMany(params: {
-    skip?: number;
-    take?: number;
-    cursor?: Prisma.LinkWhereUniqueInput;
-    where?: Prisma.LinkWhereInput;
-    orderBy?: Prisma.LinkOrderByWithRelationInput;
-  }): Promise<Link[]> {
-    return this.prisma.link.findMany(params);
-  }
+  async findManyByOwner(
+    ownerId: string,
+    { limit, skip }: GetLinksParamsDto,
+  ): Promise<PaginatableResponse<Link>> {
+    const where: LinkWhereInput = { ownerId };
 
-  findManyWithTotal(params: {
-    skip?: number;
-    take?: number;
-    where?: Prisma.LinkWhereInput;
-    orderBy?: Prisma.LinkOrderByWithRelationInput;
-  }): Promise<[Link[], number]> {
-    const { where, ...findManyParams } = params;
-
-    return this.prisma.$transaction([
+    const [data, total] = await this.prisma.$transaction([
       this.prisma.link.findMany({
-        ...findManyParams,
         where,
+        take: limit,
+        skip,
+        orderBy: { createdAt: 'desc' },
       }),
       this.prisma.link.count({ where }),
     ]);
+
+    return { data, total };
   }
 
-  create(data: Prisma.LinkCreateInput): Promise<Link> {
-    return this.prisma.link.create({ data });
+  async resolveBySlug(
+    slug: string,
+    ownerId: string | undefined,
+    visitedEvent: Omit<LinkVisitedEvent, 'link'>,
+  ) {
+    const link = await this.prisma.link.findUnique({ where: { slug } });
+    if (!link) {
+      throw new NotFoundException();
+    }
+
+    const wasRequestedByOwner = ownerId === link.ownerId;
+    if (wasRequestedByOwner) {
+      return link;
+    }
+
+    if (
+      !link.isActive ||
+      (link.expiresAt && link.expiresAt.getTime() < Date.now())
+    ) {
+      throw new NotFoundException();
+    }
+
+    if (link.visitsLimit !== null) {
+      const { count } = await this.prisma.link.updateMany({
+        where: { id: link.id, visitsLimit: { gt: 0 } },
+        data: { visitsLimit: { decrement: 1 } },
+      });
+      if (count === 0) {
+        throw new NotFoundException();
+      }
+    }
+
+    this.eventEmitter.emit('link.visited', {
+      link,
+      ...visitedEvent,
+    });
+
+    return { slug: link.slug, url: link.url };
   }
 
-  update(params: {
-    where: Prisma.LinkWhereUniqueInput;
-    data: Prisma.LinkUpdateInput;
-  }): Promise<Link> {
-    return this.prisma.link.update(params);
-  }
-
-  updateMany(params: {
-    where: Prisma.LinkWhereUniqueInput;
-    data: Prisma.LinkUpdateInput;
-  }): Promise<Prisma.BatchPayload> {
-    return this.prisma.link.updateMany(params);
-  }
-
-  delete(where: Prisma.LinkWhereUniqueInput): Promise<Link> {
-    return this.prisma.link.delete({ where });
+  update(linkId: string, ownerId: string, updateLinkDto: UpdateLinkDto) {
+    return this.prisma.link.update({
+      where: { id: linkId, ownerId },
+      data: updateLinkDto,
+    });
   }
 }
