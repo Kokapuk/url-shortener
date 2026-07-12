@@ -4,7 +4,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -17,7 +16,7 @@ import { REDIS } from '../redis/redis.module';
 import { TelegramConnectError } from './telegram.errors';
 
 @Injectable()
-export class TelegramService implements OnModuleInit, OnModuleDestroy {
+export class TelegramService implements OnModuleInit {
   private readonly logger = new Logger(TelegramService.name);
   private readonly bot: Telegraf;
 
@@ -159,19 +158,9 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     if (process.env.NODE_ENV !== 'development') {
       await this.bot.telegram.setWebhook(
         `${process.env.API_URL}/telegram/webhook`,
-        {
-          secret_token: process.env.TELEGRAM_BOT_WEBHOOK_SECRET,
-          drop_pending_updates: true,
-        },
+        { secret_token: process.env.TELEGRAM_BOT_WEBHOOK_SECRET },
       );
       this.logger.log('Webhook configured');
-    }
-  }
-
-  async onModuleDestroy() {
-    if (process.env.NODE_ENV !== 'development') {
-      await this.bot.telegram.deleteWebhook();
-      this.logger.log('Deleted webhook');
     }
   }
 
