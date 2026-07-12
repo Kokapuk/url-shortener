@@ -4,7 +4,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { Redis } from '@upstash/redis';
@@ -16,7 +15,7 @@ import { REDIS } from '../redis/redis.module';
 import { TelegramConnectError } from './telegram.errors';
 
 @Injectable()
-export class TelegramService implements OnModuleInit {
+export class TelegramService {
   private readonly logger = new Logger(TelegramService.name);
   private readonly bot: Telegraf;
 
@@ -28,6 +27,14 @@ export class TelegramService implements OnModuleInit {
   ) {
     this.bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN as string);
     this.registerHandlers();
+  }
+
+  async setupWebhook() {
+    await this.bot.telegram.setWebhook(
+      `${process.env.API_URL}/telegram/webhook`,
+      { secret_token: process.env.TELEGRAM_BOT_WEBHOOK_SECRET },
+    );
+    this.logger.log('Webhook configured');
   }
 
   async handleUpdate(update: Update) {
@@ -154,33 +161,27 @@ export class TelegramService implements OnModuleInit {
     });
   }
 
-  async onModuleInit() {
-    if (process.env.NODE_ENV !== 'development') {
-      await this.bot.telegram.setWebhook(
-        `${process.env.API_URL}/telegram/webhook`,
-        { secret_token: process.env.TELEGRAM_BOT_WEBHOOK_SECRET },
-      );
-      this.logger.log('Webhook configured');
-    }
-  }
-
   @OnEvent('link.visited')
   private async handleLinkVisitedEvent({ link, ...payload }: LinkVisitedEvent) {
-    const telegramAccount = await this.prisma.telegramAccount.findUnique({
-      where: { ownerId: link.ownerId },
-    });
-    if (!telegramAccount) {
-      return;
+    try {
+      const telegramAccount = await this.prisma.telegramAccount.findUnique({
+        where: { ownerId: link.ownerId },
+      });
+      if (!telegramAccount) {
+        return;
+      }
+
+      const fields = Object.entries(payload)
+        .map(([key, value]) => `${key}: \`${value}\``)
+        .join('\n');
+
+      await this.bot.telegram.sendMessage(
+        telegramAccount.userId.toString(),
+        `Link visited: ${process.env.APP_URL}/links/${link.slug}\n${fields}`,
+        { parse_mode: 'MarkdownV2' },
+      );
+    } catch (err) {
+      this.logger.error(err);
     }
-
-    const fields = Object.entries(payload)
-      .map(([key, value]) => `${key}: \`${value}\``)
-      .join('\n');
-
-    await this.bot.telegram.sendMessage(
-      telegramAccount.userId.toString(),
-      `Link visited: ${process.env.APP_URL}/links/${link.slug}\n${fields}`,
-      { parse_mode: 'MarkdownV2' },
-    );
   }
 }

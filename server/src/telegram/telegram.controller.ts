@@ -22,6 +22,13 @@ export class TelegramController {
 
   @UseGuards(WebhookGuard)
   @HttpCode(HttpStatus.OK)
+  @Post('/setup-webhook')
+  async setupWebhook() {
+    await this.telegramService.setupWebhook();
+  }
+
+  @UseGuards(WebhookGuard)
+  @HttpCode(HttpStatus.OK)
   @Post('/webhook')
   async webhook(@Body() body: Update) {
     await this.telegramService.handleUpdate(body);
