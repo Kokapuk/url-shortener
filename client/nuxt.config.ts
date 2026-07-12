@@ -35,4 +35,7 @@ export default defineNuxtConfig({
       redirect: '/links',
     },
   },
+  components: {
+    dirs: ['ui'],
+  },
 });

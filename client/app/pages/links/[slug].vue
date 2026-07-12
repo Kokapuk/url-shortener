@@ -13,7 +13,7 @@ const query = computed(() => ({
 }));
 const route = useRoute();
 const slug = route.params.slug as string;
-const { data, pending, refresh } = await useApi<PaginatableResponse<Visit>>(
+const { data, pending } = await useApi<PaginatableResponse<Visit>>(
   `/links/${slug}/visits`,
   {
     query,

@@ -1,23 +1,19 @@
 import type { NitroFetchOptions, NitroFetchRequest } from 'nitropack';
 import { FetchError } from 'ofetch';
 import { useAuth } from '~/features/auth/composables/useAuth';
-import { useAuthTokens } from '~/features/auth/composables/useAuthToken';
 import type { TokensResponse } from '~/features/auth/types';
 
 export default defineNuxtPlugin((nuxtApp) => {
   const config = useRuntimeConfig();
-  const { accessToken, refreshToken } = useAuthTokens();
-  const { updateSession, clearSession } = useAuth();
+  const { accessToken, refreshToken, updateSession, clearSession } = useAuth();
 
-  let refreshPromise: Promise<string | null> | null = null;
+  let refreshPromise: Promise<void> | null = null;
 
   const rawApi = $fetch.create({
     baseURL: config.public.apiURL,
 
     onRequest({ options }) {
-      if (accessToken.value && !options._isRetry) {
-        options.headers.set('Authorization', `Bearer ${accessToken.value}`);
-      }
+      options.headers.set('Authorization', `Bearer ${accessToken.value}`);
     },
   });
 
@@ -30,11 +26,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       });
 
       updateSession(tokens);
-      return tokens.accessToken;
-    } catch {
+    } catch (err) {
       clearSession();
       await nuxtApp.runWithContext(() => navigateTo('/sign-in'));
-      return null;
+      throw err;
     }
   };
 
@@ -42,28 +37,25 @@ export default defineNuxtPlugin((nuxtApp) => {
     request: NitroFetchRequest,
     options?: NitroFetchOptions<NitroFetchRequest>,
   ) => {
+    if (refreshPromise) {
+      await refreshPromise;
+    }
+
     try {
       return await rawApi<T>(request, options);
-    } catch (error) {
-      if (!(error instanceof FetchError) || error.status !== 401 || options?._isRetry) {
-        throw error;
+    } catch (err) {
+      if (!(err instanceof FetchError) || err.status !== 401 || options?._isRetry) {
+        throw err;
       }
 
       refreshPromise ??= refreshTokens().finally(() => {
         refreshPromise = null;
       });
-      const newAccessToken = await refreshPromise;
 
-      if (!newAccessToken) {
-        throw error;
-      }
-
-      const headers = new Headers(options?.headers);
-      headers.set('Authorization', `Bearer ${newAccessToken}`);
+      await refreshPromise;
 
       return await rawApi<T>(request, {
         ...options,
-        headers,
         _isRetry: true,
       });
     }

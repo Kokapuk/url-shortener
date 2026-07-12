@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -73,5 +74,12 @@ export class LinksController {
     @Body() updateLinkDto: UpdateLinkDto,
   ) {
     return this.linksService.update(id, user.sub, updateLinkDto);
+  }
+
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard)
+  @Delete('/:id')
+  delete(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.linksService.delete(id, user.sub);
   }
 }

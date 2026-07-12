@@ -8,6 +8,7 @@ const NuxtLink = resolveComponent('NuxtLink');
 const UButton = resolveComponent('UButton');
 
 const { links, loading } = defineProps<{ links: Link[]; loading?: boolean }>();
+const emit = defineEmits<{ delete: [Link] }>();
 
 const toast = useToast();
 
@@ -79,6 +80,17 @@ const columns: TableColumn<Link>[] = [
         },
       }),
   },
+  {
+    id: 'delete',
+    meta: { class: { td: 'w-0' } },
+    cell: ({ row }) =>
+      h(UButton, {
+        variant: 'subtle',
+        icon: 'i-lucide-trash',
+        color: 'error',
+        onClick: () => emit('delete', row.original),
+      }),
+  },
 ];
 </script>
 
@@ -87,7 +99,7 @@ const columns: TableColumn<Link>[] = [
     sticky
     :data="links"
     :columns="columns"
-    :ui="{ td: 'truncate', th: 'whitespace-nowrap' }"
+    :ui="{ base: 'w-full', th: 'whitespace-nowrap', td: 'truncate' }"
     :loading="loading"
   />
 </template>

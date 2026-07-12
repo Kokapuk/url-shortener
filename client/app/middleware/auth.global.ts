@@ -1,5 +1,4 @@
 import { useAuth } from '~/features/auth/composables/useAuth';
-import { useAuthTokens } from '~/features/auth/composables/useAuthToken';
 
 const EXCLUDE_ROUTES = ['/r'];
 
@@ -8,8 +7,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
   }
 
-  const { accessToken } = useAuthTokens();
-  const { user, fetchUser } = useAuth();
+  const { user, accessToken, fetchUser } = useAuth();
   const isAuthenticated = !!accessToken.value;
   const guard: NonNullable<PageMeta['guard']> = to.meta.guard ?? 'authOnly';
 

@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { PrismaExceptionFilter } from './utils/exception.filters';
 
@@ -33,15 +34,25 @@ const applyBigintJsonSerializationPatch = () => {
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  setupSwagger(app);
-  applyBigintJsonSerializationPatch();
-
+  app.use(helmet());
+  app.enableCors({
+    origin: process.env.APP_URL,
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Telegram-Bot-Api-Secret-Token',
+    ],
+  });
   app.set('trust proxy', true);
-  app.enableCors();
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.useGlobalFilters(new PrismaExceptionFilter());
-
   app.enableShutdownHooks();
+
+  if (process.env.NODE_ENV === 'development') {
+    setupSwagger(app);
+  }
+
+  applyBigintJsonSerializationPatch();
 
   await app.listen(process.env.PORT ?? 3000);
 }

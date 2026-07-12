@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { minutes, seconds, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from './auth.decorators';
 import { RefreshDto, SignInDto, SignUpDto } from './auth.dtos';
 import { AuthGuard } from './auth.guards';
@@ -18,12 +19,18 @@ import type { JwtPayload } from './auth.types';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Throttle({
+    default: { ttl: seconds(60), limit: 5, blockDuration: minutes(5) },
+  })
   @HttpCode(HttpStatus.OK)
   @Post('/sign-up')
   signUp(@Body() signUpDto: SignUpDto) {
     return this.authService.signUp(signUpDto);
   }
 
+  @Throttle({
+    default: { ttl: seconds(60), limit: 5, blockDuration: minutes(5) },
+  })
   @HttpCode(HttpStatus.OK)
   @Post('/sign-in')
   signIn(@Body() signInDto: SignInDto) {

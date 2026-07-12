@@ -76,6 +76,10 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
+  disconnect(ownerId: string) {
+    return this.prisma.telegramAccount.delete({ where: { ownerId } });
+  }
+
   private async connect(
     username: string,
     code: string,

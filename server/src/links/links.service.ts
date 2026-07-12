@@ -99,4 +99,8 @@ export class LinksService {
       data: updateLinkDto,
     });
   }
+
+  delete(linkId: string, ownerId: string) {
+    return this.prisma.link.delete({ where: { id: linkId, ownerId } });
+  }
 }

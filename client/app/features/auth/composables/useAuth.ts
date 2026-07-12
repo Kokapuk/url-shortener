@@ -1,5 +1,4 @@
 import type { AuthResponse, TokensResponse, User } from '~/features/auth/types';
-import { useAuthTokens } from './useAuthToken';
 
 export interface Credentials {
   username: string;
@@ -8,7 +7,11 @@ export interface Credentials {
 
 export const useAuth = () => {
   const { $api } = useNuxtApp();
-  const { accessToken, refreshToken } = useAuthTokens();
+
+  const secure = !import.meta.dev;
+  const accessToken = useCookie<string | null>('access_token', { sameSite: 'lax', secure });
+  const refreshToken = useCookie<string | null>('refresh_token', { sameSite: 'lax', secure });
+
   const user = useState<User | null>('auth:user', () => null);
 
   const updateSession = (data: TokensResponse) => {
@@ -60,6 +63,8 @@ export const useAuth = () => {
 
   return {
     user,
+    accessToken,
+    refreshToken,
     signUp,
     signIn,
     signOut,

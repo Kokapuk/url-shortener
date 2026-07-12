@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -29,7 +30,14 @@ export class TelegramController {
   @ApiBearerAuth('access-token')
   @UseGuards(AuthGuard)
   @Get('/code')
-  connect(@CurrentUser() user: JwtPayload) {
+  getCode(@CurrentUser() user: JwtPayload) {
     return this.telegramService.getCode(user.sub);
+  }
+
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard)
+  @Delete('/disconnect')
+  disconnect(@CurrentUser() user: JwtPayload) {
+    return this.telegramService.disconnect(user.sub);
   }
 }

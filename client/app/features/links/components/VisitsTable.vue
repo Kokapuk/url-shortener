@@ -23,7 +23,7 @@ const columns: TableColumn<Visit>[] = [
     sticky
     :data="visits"
     :columns="columns"
-    :ui="{ td: 'truncate', th: 'whitespace-nowrap' }"
+    :ui="{ base: 'table-fixed w-full', th: 'whitespace-nowrap', td: 'whitespace-normal' }"
     :loading="loading"
   />
 </template>
