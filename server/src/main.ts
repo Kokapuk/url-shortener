@@ -1,7 +1,11 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { NestExpressApplication } from '@nestjs/platform-express';
+import {
+  ExpressAdapter,
+  NestExpressApplication,
+} from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import express, { Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { PrismaExceptionFilter } from './utils/exception.filters';
@@ -31,8 +35,14 @@ const applyBigintJsonSerializationPatch = () => {
   };
 };
 
-async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+const expressApp = express();
+let appInitialized: Promise<NestExpressApplication> | null = null;
+
+async function createApp() {
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule,
+    new ExpressAdapter(expressApp),
+  );
 
   app.use(helmet());
   app.enableCors({
@@ -54,7 +64,18 @@ async function bootstrap() {
 
   applyBigintJsonSerializationPatch();
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.init();
+  return app;
 }
 
-void bootstrap();
+if (!process.env.VERCEL) {
+  void createApp().then((app) => app.listen(process.env.PORT ?? 3000));
+}
+
+export default async function handler(req: Request, res: Response) {
+  if (!appInitialized) {
+    appInitialized = createApp();
+  }
+  await appInitialized;
+  expressApp(req, res);
+}
