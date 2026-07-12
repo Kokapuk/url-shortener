@@ -56,7 +56,6 @@ async function createApp() {
   app.set('trust proxy', true);
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.useGlobalFilters(new PrismaExceptionFilter());
-  app.enableShutdownHooks();
 
   if (process.env.NODE_ENV === 'development') {
     setupSwagger(app);

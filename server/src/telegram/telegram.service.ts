@@ -172,13 +172,14 @@ export class TelegramService {
       }
 
       const fields = Object.entries(payload)
-        .map(([key, value]) => `${key}: \`${value}\``)
+        .map(([key, value]) => `${key}: <code>${value}</code>`)
         .join('\n');
 
+      const url = `${process.env.APP_URL}/links/${link.slug}`;
       await this.bot.telegram.sendMessage(
         telegramAccount.userId.toString(),
-        `Link visited: ${process.env.APP_URL}/links/${link.slug}\n${fields}`,
-        { parse_mode: 'MarkdownV2' },
+        `Link visited: <a href="${url}">${url}</a>\n${fields}`,
+        { parse_mode: 'HTML' },
       );
     } catch (err) {
       this.logger.error(err);
