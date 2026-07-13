@@ -58,7 +58,7 @@ export class LinksController {
     @Req() req: Request,
   ) {
     return this.linksService.resolveBySlug(slug, user?.sub, {
-      ipAddress: req.ip,
+      ipAddress: req.get('x-client-ip'),
       userAgent: req.get('user-agent'),
       referrer: req.get('referer'),
       language: req.get('accept-language'),

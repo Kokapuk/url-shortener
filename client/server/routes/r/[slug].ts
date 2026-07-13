@@ -16,22 +16,22 @@ export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug');
   const config = useRuntimeConfig(event);
 
-  try {
-    const newHeaders = new Headers();
-    const userAgent = headers['user-agent'];
-    const referer = headers['referer'];
-    const acceptLanguage = headers['accept-language'];
-    userAgent && newHeaders.set('user-agent', userAgent);
-    referer && newHeaders.set('referer', referer);
-    acceptLanguage && newHeaders.set('accept-language', acceptLanguage);
+  const clientIp =
+    headers['x-vercel-forwarded-for'] ?? headers['x-forwarded-for']?.split(',')[0]?.trim();
 
+  try {
     const target = await $fetch<AnonymousLink>(`/links/${slug}`, {
       baseURL: config.public.apiURL,
-      headers: newHeaders,
+      headers: {
+        'user-agent': headers['user-agent'] ?? '',
+        referer: headers['referer'] ?? '',
+        'accept-language': headers['accept-language'] ?? '',
+        'x-client-ip': clientIp ?? '',
+      },
     });
 
     return sendRedirect(event, target.url, 302);
-  } catch (err) {
+  } catch {
     throw createError({
       statusCode: 404,
       statusMessage: 'Slug not found',
