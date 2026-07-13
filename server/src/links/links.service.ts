@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { waitUntil } from '@vercel/functions';
 import { Link } from '../prisma/generated/client';
 import { LinkWhereInput } from '../prisma/generated/models';
 import { PrismaService } from '../prisma/prisma.service';
@@ -85,10 +86,12 @@ export class LinksService {
       }
     }
 
-    this.eventEmitter.emit('link.visited', {
-      link,
-      ...visitedEvent,
-    });
+    waitUntil(
+      this.eventEmitter.emitAsync('link.visited', {
+        link,
+        ...visitedEvent,
+      }),
+    );
 
     return { slug: link.slug, url: link.url };
   }
