@@ -4,6 +4,7 @@ import type { Link } from '../types';
 import { getLinkStatus } from '../utils';
 import Status from './Status.vue';
 
+const StyledLink = resolveComponent('StyledLink');
 const NuxtLink = resolveComponent('NuxtLink');
 const UButton = resolveComponent('UButton');
 
@@ -19,11 +20,10 @@ const columns: TableColumn<Link>[] = [
     header: 'URL',
     cell: ({ row }) =>
       h(
-        'a',
+        StyledLink,
         {
-          href: row.getValue('url'),
+          to: row.getValue('url'),
           target: '_blank',
-          class: 'hover:underline text-info block w-fit truncate',
         },
         () => row.getValue('url'),
       ),
@@ -99,7 +99,7 @@ const columns: TableColumn<Link>[] = [
     sticky
     :data="links"
     :columns="columns"
-    :ui="{ base: 'w-full', th: 'whitespace-nowrap', td: 'truncate' }"
+    :ui="{ th: 'whitespace-nowrap', td: 'truncate' }"
     :loading="loading"
   />
 </template>
